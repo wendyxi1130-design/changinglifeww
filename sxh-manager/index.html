@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>经纪人模拟器 — 苏新皓</title>
+<style>
+:root{--ink:#1a1612;--ink2:#4a3f35;--ink3:#8a7a6e;--ink4:#bfb5a8;--paper:#f5f0e8;--paper2:#ede8de;--paper3:#e2dbd0;--gold:#c8962a;--gold2:#e8b84a;--gold3:rgba(200,150,42,0.15);--rose:#c07070;--border:rgba(100,80,60,0.12);--border2:rgba(100,80,60,0.25)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(100,80,60,0.03) 28px,rgba(100,80,60,0.03) 29px),repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(100,80,60,0.02) 28px,rgba(100,80,60,0.02) 29px);pointer-events:none;z-index:0}
+
+#intro-screen{position:fixed;inset:0;z-index:9999;background:#0d0b08;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.intro-canvas-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.intro-canvas-bg canvas{width:100%;height:100%;pointer-events:none}
+.intro-content{position:relative;z-index:2;text-align:center;max-width:580px;padding:48px 40px}
+.intro-en{font-size:10px;letter-spacing:8px;color:rgba(200,150,42,0.6);text-transform:uppercase;margin-bottom:32px}
+.intro-title{font-size:28px;color:#f0e8d8;font-weight:300;margin-bottom:12px;min-height:38px;letter-spacing:4px;transition:opacity 0.6s}
+.intro-line{width:48px;height:1px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);margin:0 auto 28px}
+.intro-body{font-size:14px;color:rgba(200,190,175,0.85);line-height:2.2;white-space:pre-line;text-align:left;min-height:100px;letter-spacing:0.5px;transition:opacity 0.6s}
+.intro-cta{margin-top:48px}
+.btn-start{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(200,150,42,0.6);background:transparent;color:var(--gold2);font-size:13px;padding:13px 40px;border-radius:8px;cursor:pointer;font-family:inherit;letter-spacing:3px;transition:border-color 0.3s,background 0.3s;position:relative;z-index:10}
+.btn-start:hover{border-color:var(--gold2);background:rgba(200,150,42,0.08)}
+.btn-start-arrow{font-size:16px;transition:transform 0.3s}
+.btn-start:hover .btn-start-arrow{transform:translateX(4px)}
+
+#bgm-bar{position:fixed;bottom:0;left:0;right:0;z-index:500;height:44px;background:rgba(15,12,9,0.92);backdrop-filter:blur(10px);border-top:1px solid rgba(200,150,42,0.15);display:flex;align-items:center;padding:0 24px;gap:16px}
+.bgm-icon{font-size:14px;opacity:0.5}
+.bgm-track-name{font-size:11px;color:rgba(200,180,150,0.7);letter-spacing:1px;flex:1}
+.bgm-controls{display:flex;gap:4px;align-items:center}
+.bgm-btn{border:none;background:none;cursor:pointer;color:rgba(200,180,150,0.6);font-size:15px;padding:4px 8px;transition:color 0.2s;line-height:1}
+.bgm-btn:hover{color:var(--gold2)}
+.bgm-wave{display:flex;gap:2px;align-items:flex-end;height:14px}
+.bgm-wave span{width:2px;border-radius:1px;background:var(--gold);animation:waveup 0.8s ease-in-out infinite alternate}
+.bgm-wave span:nth-child(1){height:4px;animation-delay:0s}
+.bgm-wave span:nth-child(2){height:10px;animation-delay:.15s}
+.bgm-wave span:nth-child(3){height:6px;animation-delay:.3s}
+.bgm-wave span:nth-child(4){height:12px;animation-delay:.1s}
+.bgm-wave span:nth-child(5){height:8px;animation-delay:.25s}
+@keyframes waveup{from{transform:scaleY(0.4);opacity:0.4}to{transform:scaleY(1);opacity:1}}
+.bgm-wave.stopped span{animation-play-state:paused;opacity:0.2;transform:scaleY(0.3)}
+#bgm-vol{width:56px;-webkit-appearance:none;height:2px;border-radius:2px;background:rgba(200,150,42,0.25);outline:none;cursor:pointer}
+#bgm-vol::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--gold);cursor:pointer}
+
+#app{display:grid;grid-template-rows:56px 1fr;min-height:100vh;padding-bottom:44px;position:relative;z-index:1}
+#topbar{grid-row:1;display:flex;align-items:center;padding:0 32px;border-bottom:1px solid var(--border2);background:rgba(245,240,232,0.95);backdrop-filter:blur(8px);position:sticky;top:0;z-index:100}
+.tb-logo{font-size:16px;font-weight:300;color:var(--ink2);letter-spacing:4px;margin-right:24px;padding-right:24px;border-right:1px solid var(--border2)}
+.tb-date{font-size:11px;color:var(--ink3);letter-spacing:2px}
+.tb-phase-tag{font-size:10px;letter-spacing:2px;padding:3px 12px;border:1px solid rgba(200,150,42,0.3);color:var(--gold);border-radius:8px;margin-left:12px}
+.tb-divider{flex:1}
+.tb-metric{display:flex;flex-direction:column;align-items:flex-end;padding:0 18px;border-left:1px solid var(--border)}
+.tb-metric-label{font-size:9px;color:var(--ink4);letter-spacing:1.5px;text-transform:uppercase}
+.tb-metric-val{font-size:16px;font-weight:500;color:var(--ink);line-height:1.2}
+.tb-metric-val.gold{color:var(--gold)}
+
+#main-content{grid-row:2;display:grid;grid-template-columns:280px 1fr 220px;max-width:1280px;width:100%;margin:0 auto;padding:32px;gap:24px;align-items:start}
+#left-panel{display:flex;flex-direction:column;gap:16px;position:sticky;top:88px}
+.panel-section{border:1px solid var(--border2);background:rgba(255,252,248,0.7);backdrop-filter:blur(4px);position:relative;overflow:hidden}
+.panel-section::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0.4}
+.artist-header{padding:28px 24px 20px;text-align:center;border-bottom:1px solid var(--border)}
+.artist-radar-wrap{margin:0 auto 16px;position:relative;display:inline-block}
+.artist-radar-wrap::after{content:'';position:absolute;inset:-4px;border:1px solid rgba(200,150,42,0.15);border-radius:50%;pointer-events:none}
+.artist-name{font-size:22px;font-weight:300;letter-spacing:6px;color:var(--ink);margin-bottom:4px}
+.artist-age{font-size:11px;color:var(--ink3);letter-spacing:2px}
+.artist-quote{margin-top:14px;font-size:11px;color:var(--ink3);line-height:1.9;font-style:italic;letter-spacing:0.5px;padding:10px 16px;border-left:2px solid rgba(200,150,42,0.3);text-align:left}
+.artist-quote-src{display:block;font-size:10px;color:var(--ink4);margin-top:5px;font-style:normal;letter-spacing:1px}
+.stats-panel{padding:20px 24px}
+.stats-panel-title{font-size:9px;letter-spacing:3px;color:var(--ink4);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.stats-panel-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.stat-item{margin-bottom:10px}
+.stat-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.stat-name{font-size:11px;color:var(--ink3);letter-spacing:1px}
+.stat-num{font-size:13px;font-weight:500;color:var(--ink)}
+.stat-track{height:2px;background:var(--paper3);position:relative;overflow:hidden}
+.stat-fill{position:absolute;top:0;left:0;height:100%;transition:width 0.6s cubic-bezier(0.4,0,0.2,1)}
+.action-panel{padding:16px;display:flex;flex-direction:column;gap:8px}
+.btn-destiny{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(200,150,42,0.5);background:linear-gradient(135deg,rgba(200,150,42,0.08),rgba(200,150,42,0.03));color:var(--gold);padding:11px;font-size:12px;letter-spacing:2px;cursor:pointer;font-family:inherit;transition:all 0.25s;border-radius:8px}
+.btn-destiny:hover{background:rgba(200,150,42,0.12);border-color:var(--gold2);box-shadow:0 0 20px rgba(200,150,42,0.1)}
+.btn-save,.btn-load{border:1px solid var(--border2);background:transparent;color:var(--ink3);padding:8px;font-size:11px;letter-spacing:1.5px;cursor:pointer;font-family:inherit;transition:all 0.2s;border-radius:8px}
+.btn-save:hover,.btn-load:hover{color:var(--ink);border-color:var(--ink3);background:rgba(100,80,60,0.04)}
+
+#story-panel{min-height:600px}
+.story-card{border:1px solid var(--border2);background:rgba(255,252,248,0.85);padding:0;position:relative;overflow:hidden;animation:fadeSlideIn 0.4s ease}
+@keyframes fadeSlideIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.story-head{padding:32px 48px 24px;border-bottom:1px solid var(--border);position:relative}
+.story-head::after{content:'';position:absolute;bottom:-1px;left:48px;width:48px;height:1px;background:var(--gold)}
+.story-meta{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.story-date-tag{font-size:10px;letter-spacing:3px;color:var(--gold);border:1px solid rgba(200,150,42,0.3);padding:3px 10px;border-radius:8px}
+.story-tag{font-size:10px;color:var(--ink4);letter-spacing:1px}
+.story-title{font-size:26px;font-weight:300;line-height:1.4;color:var(--ink);letter-spacing:2px}
+.story-body{padding:36px 48px}
+.story-text{font-size:15px;line-height:2.2;color:var(--ink2);white-space:pre-line;letter-spacing:0.3px}
+.choices-section{padding:0 48px 32px;display:flex;flex-direction:column;gap:10px}
+.choices-label{font-size:9px;letter-spacing:4px;color:var(--ink4);text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.choices-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.choice-btn{width:100%;text-align:left;padding:18px 24px;border:1px solid var(--border2);background:rgba(245,240,232,0.4);color:var(--ink2);cursor:pointer;font-family:inherit;transition:all 0.25s;position:relative;border-radius:8px;overflow:hidden}
+.choice-btn::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold);transform:scaleY(0);transition:transform 0.25s;transform-origin:bottom}
+.choice-btn:hover{border-color:rgba(200,150,42,0.4);background:var(--gold3)}
+.choice-btn:hover::before{transform:scaleY(1)}
+.choice-text{font-size:14px;line-height:1.7;letter-spacing:0.3px;display:block}
+.choice-hint{display:block;font-size:11px;color:var(--ink4);margin-top:6px;letter-spacing:0.5px}
+.choice-index{position:absolute;top:18px;right:20px;font-size:20px;color:rgba(100,80,60,0.06);font-weight:300;pointer-events:none;line-height:1}
+.story-result-wrap{margin:0 48px 32px;padding:24px 28px;border:1px solid rgba(200,150,42,0.2);background:linear-gradient(135deg,rgba(200,150,42,0.04),transparent);position:relative}
+.story-result-wrap::before{content:'✦';position:absolute;top:-8px;left:24px;font-size:12px;color:var(--gold);background:var(--paper);padding:0 6px}
+.result-text{font-size:14px;line-height:2.1;color:var(--ink2);letter-spacing:0.3px}
+.result-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.result-tag{font-size:11px;padding:3px 10px;border:1px solid rgba(200,150,42,0.25);color:var(--gold);letter-spacing:1px;border-radius:8px}
+.result-tag.neg{border-color:rgba(180,80,80,0.25);color:var(--rose)}
+.btn-continue-wrap{padding:0 48px 36px;display:flex;justify-content:flex-end}
+.btn-continue{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--border2);background:transparent;color:var(--ink3);font-size:12px;padding:11px 28px;cursor:pointer;font-family:inherit;transition:all 0.25s;letter-spacing:2px;border-radius:8px}
+.btn-continue:hover{border-color:var(--gold);color:var(--gold);background:var(--gold3)}
+
+#right-panel{position:sticky;top:88px;display:flex;flex-direction:column;gap:16px}
+.timeline-panel{border:1px solid var(--border2);background:rgba(255,252,248,0.7);padding:20px;position:relative;overflow:hidden}
+.timeline-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--rose),transparent);opacity:0.3}
+.panel-label{font-size:9px;letter-spacing:3px;color:var(--ink4);text-transform:uppercase;margin-bottom:14px}
+.tl-item{display:flex;gap:10px;margin-bottom:12px;align-items:flex-start}
+.tl-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;margin-top:5px}
+.tl-dot.done{background:var(--ink4)}
+.tl-dot.rewritten{background:var(--gold);box-shadow:0 0 6px rgba(200,150,42,0.4)}
+.tl-date{font-size:9px;color:var(--ink4);letter-spacing:1px}
+.tl-name{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.4}
+.tl-dot.rewritten+.tl-info .tl-name{color:var(--gold)}
+.ach-panel{border:1px solid var(--border2);background:rgba(255,252,248,0.7);padding:20px}
+.ach-item{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px}
+.ach-icon{font-size:14px}
+.ach-name{color:var(--ink3)}
+.ach-item.locked{opacity:0.4}
+.ach-item.unlocked .ach-name{color:var(--gold)}
+
+.modal-overlay{position:fixed;inset:0;z-index:3000;background:rgba(10,8,5,0.7);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);padding:24px}
+.modal-box{background:var(--paper);border:1px solid var(--border2);max-width:620px;width:100%;max-height:85vh;overflow-y:auto;position:relative;animation:fadeSlideIn 0.3s ease}
+.modal-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.modal-head{padding:32px 40px 24px;border-bottom:1px solid var(--border)}
+.modal-head h2{font-size:20px;font-weight:300;letter-spacing:4px;color:var(--ink)}
+.modal-head p{font-size:11px;color:var(--ink4);letter-spacing:2px;margin-top:6px}
+.modal-body{padding:28px 40px}
+.modal-close{position:absolute;top:20px;right:24px;border:none;background:none;cursor:pointer;color:var(--ink4);font-size:20px;line-height:1;transition:color 0.2s}
+.modal-close:hover{color:var(--ink)}
+.dm-compare{display:grid;grid-template-columns:1fr 32px 1fr;gap:16px;margin-bottom:24px;align-items:start}
+.dm-side{padding:18px;border:1px solid var(--border);position:relative}
+.dm-side-label{font-size:9px;letter-spacing:3px;color:var(--ink4);text-transform:uppercase;margin-bottom:12px}
+.dm-reality{border-left:2px solid var(--ink4)}
+.dm-rewrite{border-left:2px solid var(--gold)}
+.dm-rewrite .dm-side-label{color:var(--gold)}
+.dm-text{font-size:12px;line-height:2;color:var(--ink3)}
+.dm-vs{display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink4);padding-top:48px}
+.dm-cost-line{text-align:center;font-size:12px;color:var(--ink3);margin-bottom:24px;letter-spacing:1px}
+.dm-cost-line strong{color:var(--gold);font-size:16px}
+.dm-actions{display:flex;flex-direction:column;gap:10px}
+.btn-rewrite{width:100%;border:1px solid rgba(200,150,42,0.5);background:rgba(200,150,42,0.06);color:var(--gold);padding:14px;font-size:13px;letter-spacing:2px;cursor:pointer;font-family:inherit;transition:all 0.25s;display:flex;align-items:center;justify-content:space-between}
+.btn-rewrite:hover{background:rgba(200,150,42,0.12);border-color:var(--gold2)}
+.btn-rewrite:disabled{opacity:0.35;cursor:not-allowed}
+.btn-pass{width:100%;border:1px solid var(--border2);background:transparent;color:var(--ink3);padding:12px;font-size:12px;letter-spacing:2px;cursor:pointer;font-family:inherit;transition:all 0.25s}
+.btn-pass:hover{color:var(--ink);border-color:var(--ink3);background:rgba(100,80,60,0.04)}
+.ending-modal .modal-body{text-align:center;padding:40px}
+.ending-name{font-size:36px;font-weight:300;letter-spacing:6px;color:var(--gold);margin:12px 0 20px}
+.ending-desc{font-size:14px;color:var(--ink2);line-height:2;letter-spacing:0.5px;margin-bottom:32px}
+.btn-restart{border:1px solid rgba(200,150,42,0.5);background:rgba(200,150,42,0.08);color:var(--gold);padding:13px 40px;font-size:13px;letter-spacing:3px;cursor:pointer;font-family:inherit;transition:all 0.25s}
+.btn-restart:hover{background:rgba(200,150,42,0.15);border-color:var(--gold2)}
+.book-section-title{font-size:9px;letter-spacing:3px;color:var(--ink4);text-transform:uppercase;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.book-section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.book-node{padding:12px 16px;border:1px solid var(--border);margin-bottom:6px;display:flex;align-items:center;gap:12px}
+.book-node.rewritten{border-color:rgba(200,150,42,0.3);background:var(--gold3)}
+.book-node.passed{opacity:0.6}
+.book-node.pending{opacity:0.35}
+.book-node-date{font-size:10px;color:var(--ink4);letter-spacing:1px;min-width:60px}
+.book-node-title{font-size:12px;color:var(--ink2);flex:1}
+.book-node-status{font-size:10px;color:var(--ink4)}
+.book-node.rewritten .book-node-status{color:var(--gold)}
+.book-ach{padding:8px 14px;display:flex;align-items:center;gap:10px;border:1px solid var(--border);margin-bottom:4px}
+.book-ach.unlocked{border-color:rgba(200,150,42,0.25)}
+.book-ach.locked{opacity:0.35}
+.book-ach-name{font-size:12px;flex:1}
+.book-ach.unlocked .book-ach-name{color:var(--gold)}
+.book-ach-desc{font-size:10px;color:var(--ink4)}
+#toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:rgba(245,240,232,0.9);padding:10px 24px;font-size:12px;letter-spacing:2px;opacity:0;transition:opacity 0.3s,transform 0.3s;z-index:9999;pointer-events:none;border-radius:8px}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:960px){#main-content{grid-template-columns:1fr;padding:16px}#left-panel,#right-panel{position:static}.story-head,.story-body,.choices-section,.btn-continue-wrap{padding-left:24px;padding-right:24px}.story-result-wrap{margin:0 24px 24px}}
+</style>
+</head>
+<body>
+
+<div id="intro-screen">
+  <div class="intro-canvas-bg"><canvas id="intro-canvas"></canvas></div>
+  <div class="intro-content">
+    <div class="intro-en">The Manager Simulator · Su Xinhao</div>
+    <div class="intro-title" id="intro-title">那年夏天</div>
+    <div class="intro-line"></div>
+    <div class="intro-body" id="intro-body">2018年8月29日，重庆。一个11岁的男孩站在TF家族暑期汇演的侧台，手心冒汗。他叫苏新皓。这是他第一次以"练习生"的身份等待上场。
+
+台下没有灯牌，没有应援——没有人认识他。但他对自己说了一句话，后来这句话被粉丝记了很多年：
+
+"努力是会被看到的。"
+
+在这之前，苏新皓已经跳了6年Breaking。5岁开始学舞，8岁就能跟着老师去全国各地当小助教。他是街舞教室里最小的那个，也是最不服输的那个。但当练习生，不只是会跳舞就够了——唱歌、表情管理、综艺感、镜头感……一切都要从零开始。
+
+加入TF家族意味着：每周往返于学校和练习室，深夜在舞蹈室的地板上睡着，月考排名贴在墙上所有人都能看到，随时可能被淘汰……但苏新皓没有犹豫。
+
+他只是点了点头，说："我想试试。"</div>
+    <div class="intro-hint-text" style="font-size:11px;color:rgba(200,150,42,0.5);text-align:center;margin-top:16px;letter-spacing:2px;">二周目可继承命运点，改写更多命运</div>
+    <div class="intro-cta">
+      <button class="btn-start" id="btn-start" onclick="document.getElementById('intro-screen').style.display='none';document.getElementById('app').style.display='';try{initBGM();}catch(e){}">
+        <span>进入旅程</span>
+        <span class="btn-start-arrow">→</span>
+      </button>
+      <div style="margin-top:20px;">
+        <button class="btn-start" style="font-size:11px;padding:8px 24px;border-color:rgba(200,150,42,0.3);opacity:0.7;" onclick="GameState.destinyPoints+=30;this.style.opacity='0.3';this.textContent='✓ 已添加30命运点';this.disabled=true;">
+          +30 命运点
+        </button>
+        <div style="font-size:10px;color:rgba(200,150,42,0.4);margin-top:6px;letter-spacing:1px;">爽玩但可能会影响游戏体验</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bgm-bar">
+  <span class="bgm-icon">♪</span>
+  <div class="bgm-wave stopped" id="bgm-wave"><span></span><span></span><span></span><span></span><span></span></div>
+  <span class="bgm-track-name" id="bgm-track-name">Music</span>
+  <div class="bgm-controls">
+    <button class="bgm-btn" id="bgm-play">▶</button>
+  </div>
+  <input type="range" id="bgm-vol" min="0" max="1" step="0.05" value="0.35">
+</div>
+
+<div id="app" style="display:none;">
+  <header id="topbar">
+    <div class="tb-logo">经纪人模拟器</div>
+    <div class="tb-date" id="tb-date"></div>
+    <div class="tb-phase-tag" id="tb-phase"></div>
+    <div class="tb-divider"></div>
+    <div class="tb-metric"><span class="tb-metric-label">命运点</span><span class="tb-metric-val gold" id="tb-dp">0</span></div>
+    <div class="tb-metric"><span class="tb-metric-label">粉丝</span><span class="tb-metric-val" id="tb-fans">0</span></div>
+  </header>
+  <div id="main-content">
+    <aside id="left-panel">
+      <div class="panel-section">
+        <div class="artist-header">
+          <div class="artist-radar-wrap" style="font-size:48px;opacity:0.6;">✦</div>
+          <div class="artist-name">苏新皓</div>
+          <div class="artist-age" id="artist-age"></div>
+          <div class="artist-quote" id="artist-quote"></div>
+        </div>
+        <div class="stats-panel"><div class="stats-panel-title">艺人数值</div><div id="stats-list"></div></div>
+      </div>
+      <div class="panel-section action-panel">
+        <button class="btn-destiny" id="btn-book"><span>◈</span><span>命运之书</span></button>
+        <button class="btn-save" id="btn-save">存 档</button>
+        <button class="btn-load" id="btn-load">读 档</button>
+      </div>
+    </aside>
+    <main id="story-panel">
+      <div class="story-card" id="story-card">
+        <div class="story-head">
+          <div class="story-meta"><div class="story-date-tag" id="story-date"></div><div class="story-tag" id="story-tag"></div></div>
+          <div class="story-title" id="story-title">正在载入...</div>
+        </div>
+        <div class="scene-photo-wrap" id="scene-photo-wrap" style="display:none;"><img id="scene-photo" src="" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:8px;opacity:0.9;"></div>
+        <div class="story-body"><div class="story-text" id="story-text"></div></div>
+        <div class="mini-event-wrap" id="mini-event-wrap" style="display:none;"><div class="mini-event-label">途中偶遇</div><div class="story-text" id="mini-event-text" style="font-size:13px;padding:12px 0;"></div><div id="mini-event-choices"></div></div>
+        <div class="choices-section" id="choices-wrap" style="display:none;"><div class="choices-label">你的决定</div><div id="story-choices"></div></div>
+        <div class="story-result-wrap" id="result-wrap" style="display:none;"><div class="result-text" id="result-text"></div><div class="result-tags" id="result-tags"></div></div>
+        <div class="btn-continue-wrap" id="continue-wrap" style="display:none;"><button class="btn-continue" id="btn-continue"><span>继续</span></button></div>
+      </div>
+    </main>
+    <aside id="right-panel">
+      <div class="timeline-panel"><div class="panel-label">命运节点</div><div id="tl-list"></div></div>
+      <div class="ach-panel panel-section"><div class="panel-label">里程碑</div><div id="ach-list"></div></div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal-overlay" id="destiny-modal" style="display:none;">
+  <div class="modal-box"><button class="modal-close">✕</button>
+    <div class="modal-head"><h2>命运分歧点</h2><p id="dm-date"></p></div>
+    <div class="modal-body">
+      <div style="font-size:16px;font-weight:300;letter-spacing:2px;color:var(--ink);margin-bottom:20px" id="dm-title"></div>
+      <div class="dm-compare"><div class="dm-side dm-reality"><div class="dm-side-label">原本的轨迹</div><div class="dm-text" id="dm-reality"></div></div><div class="dm-vs">⟷</div><div class="dm-side dm-rewrite"><div class="dm-side-label">改写的可能</div><div class="dm-text" id="dm-rewrite"></div></div></div>
+      <div class="dm-cost-line" id="dm-cost-line"></div><div class="dm-actions" id="dm-actions"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay ending-modal" id="ending-modal" style="display:none;">
+  <div class="modal-box"><button class="modal-close">✕</button>
+    <div class="modal-body"><div style="font-size:10px;letter-spacing:4px;color:var(--ink4);text-transform:uppercase">Ending Achieved</div>
+      <div class="ending-name" id="em-name"></div><div class="ending-desc" id="em-desc"></div>
+      <button class="btn-restart" id="em-restart">二周目 · 重新开始</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="book-modal" style="display:none;">
+  <div class="modal-box"><button class="modal-close">✕</button>
+    <div class="modal-head"><h2>命运之书</h2><p id="bm-progress"></p></div>
+    <div class="modal-body">
+      <div class="book-section-title">命运分歧点</div><div id="bm-nodes"></div>
+      <div class="book-section-title">里程碑</div><div id="bm-achs"></div>
+      <div class="book-section-title">结局收集</div><div id="bm-endings"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div style="text-align:center;padding:8px;font-size:10px;color:var(--ink4);letter-spacing:2px;position:fixed;bottom:44px;left:0;right:0;z-index:1;pointer-events:none;">by Wendy</div>
+
+<script src="all.js"></script>
+</body>
+</html>
